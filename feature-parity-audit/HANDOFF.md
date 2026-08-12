@@ -16,17 +16,28 @@ Nada foi executado em navegador porque o ambiente anterior (cloud agent) não ti
 
 ## Instalação
 
-**1. Skill.** Copie a pasta `feature-parity-audit/` para um dos caminhos que o Claude Code lê:
+**1. Skill.** Instale como skill pessoal, sem precisar clonar o repositório de skills nem sujar o repo do app:
 
 ```bash
-# pessoal, disponível em todos os projetos
-cp -r feature-parity-audit ~/.claude/skills/
-
-# ou por projeto, versionado junto com o app
-cp -r feature-parity-audit <projeto>/.claude/skills/
+mkdir -p ~/.claude/skills
+curl -sL "https://github.com/dougfsantos2026/minhas-cursor-skills/archive/refs/heads/main.tar.gz" -o /tmp/skills.tar.gz
+tar -xzf /tmp/skills.tar.gz -C /tmp
+cp -r /tmp/minhas-cursor-skills-main/feature-parity-audit ~/.claude/skills/
 ```
 
+Se já tiver o repositório de skills clonado, `cp -r feature-parity-audit ~/.claude/skills/` resolve. Para versionar junto com o app, use `<projeto>/.claude/skills/` em vez do caminho pessoal.
+
+Enquanto a skill não estiver na `main` do repositório de skills, troque no comando acima `heads/main.tar.gz` por `heads/cursor/skill-auditoria-paridade-funcionalidades-ade6.tar.gz` e o diretório extraído por `/tmp/minhas-cursor-skills-cursor-skill-auditoria-paridade-funcionalidades-ade6`.
+
 O nome do diretório define o comando: `/feature-parity-audit`.
+
+**Caminho dos scripts.** A sessão roda no projeto do app, os scripts moram na skill. Defina uma vez por sessão de terminal:
+
+```bash
+SKILL_DIR=~/.claude/skills/feature-parity-audit
+```
+
+Saídas continuam relativas ao projeto (`audit/...`).
 
 **2. Playwright MCP.** Registre no escopo do projeto do app:
 
@@ -87,7 +98,7 @@ Credenciais do Codental o usuário fornece na hora de logar na referência. Nada
 Antes da Fatia 1, rode o recon do app do usuário:
 
 ```bash
-python scripts/mine_routes.py http://localhost:3000 --out audit/recon-meu-app.md
+python3 "$SKILL_DIR/scripts/mine_routes.py" http://localhost:3000 --out audit/recon-meu-app.md
 ```
 
 No app do usuário, as rotas do próprio código (router, controllers, migrations) valem mais que o bundle — use busca no código junto com o recon.
@@ -95,7 +106,7 @@ No app do usuário, as rotas do próprio código (router, controllers, migration
 Relatório parcial ao fim de cada fatia:
 
 ```bash
-python scripts/build_gap_report.py audit/inventario.csv --fluxo F2,F3 -o audit/relatorio-fatia1.md
+python3 "$SKILL_DIR/scripts/build_gap_report.py" audit/inventario.csv --fluxo F2,F3 -o audit/relatorio-fatia1.md
 ```
 
 ## O que ler e quando
