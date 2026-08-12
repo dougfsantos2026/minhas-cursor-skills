@@ -39,7 +39,9 @@ Preset incluído: Codental (software odontológico). O mesmo processo serve para
 }
 ```
 
-`--caps=testing` habilita `browser_verify_*`; `--caps=storage` habilita `browser_storage_state` (reaproveitar login entre sessões). Modo headed (padrão) é preferível: reCAPTCHA e código por e-mail/SMS exigem intervenção humana.
+`--caps=testing` habilita `browser_verify_*`; `--caps=storage` habilita `browser_storage_state` (reaproveitar login entre sessões e alternar entre perfis). Modo headed (padrão) é preferível: reCAPTCHA e código por e-mail/SMS exigem intervenção humana.
+
+No Claude Code, o equivalente é `claude mcp add playwright -- npx -y @playwright/mcp@latest --caps=testing,storage --viewport-size=1440x900 --output-dir=./audit/artifacts`, conferido com `claude mcp list`. Detalhes em `HANDOFF.md`.
 
 2. **Acesso legítimo à referência**: conta própria do usuário (trial ou assinatura). No Codental o cadastro é aberto em `https://app.codental.com.br/registration/sign_up`.
 3. **App do usuário rodando** e acessível (ex.: `http://localhost:3000`), de preferência com dados de teste.
@@ -61,22 +63,26 @@ Decisões já fechadas para a auditoria Codental. Não repergunte; apenas confir
 
 | Item | Decisão |
 |---|---|
-| Acesso à referência | Trial de 7 dias com acesso aparentemente total. **Janela perecível: a referência é o recurso que expira, o app do usuário não.** |
+| Acesso à referência | Trial de 7 dias com acesso aparentemente total. **Sem pressa:** o usuário retoma o acesso quando precisar, e a auditoria é retomável (ver "Continuidade de acesso"). |
 | Perfis de acesso | O usuário tem todos os perfis, mas ainda **não definiu o padrão de permissão de cada um**. A matriz de permissões da referência é entregável desta auditoria, não pré-requisito. |
 | Ritmo | **Incremental, em fatias.** Poucas funcionalidades por vez, comparadas no app do usuário antes de seguir. Sem big bang. |
 | Profundidade | **Criar registros** ponta a ponta nos dois lados, com dados sintéticos prefixados `Teste QA`. |
 | Mensageria | **Proibido disparar mensagem** (WhatsApp, SMS, e-mail). Automação é auditada por inspeção de configuração. |
 | Mobile | Incluir, mas como **passe final** (Fatia 6), não a cada fluxo. |
 | Saída | `audit/` na raiz do projeto do app do usuário, com versionamento seletivo (ver "Saída e versionamento"). |
-| Pendente | URL/porta do app, credenciais de teste por perfil, e em que dia do trial a auditoria está. |
+| Pendente | URL/porta do app e credenciais de teste por perfil. |
 
 Para auditar outro par referência/app, refaça o briefing das sete perguntas em `references/briefing.md`.
 
-### Consequência da janela de 7 dias
+### Continuidade de acesso
 
-O trial expira; o app do usuário continua disponível para sempre. Portanto, quando o tempo aparecer como risco (a partir do 5º dia, ou se o usuário sinalizar), **inverta a ordem**: capture a evidência da referência de todos os fluxos restantes primeiro (screenshots e snapshots de estrutura em `audit/artifacts/`) e faça a comparação no app do usuário depois, com o trial já expirado. Evidência arquivada vale auditoria; acesso perdido não volta.
+Não trate o fim do trial como prazo. A auditoria é feita para sobreviver a interrupção:
 
-Avise o usuário quando fizer essa inversão.
+- **Evidência primeiro, conclusão depois.** Cada fatia captura screenshot e estrutura da referência em `audit/artifacts/` antes de comparar. Com isso, perder o acesso no meio do caminho não invalida nada do que já foi levantado.
+- **Fatia interrompida por falta de acesso** vira `bloqueado` com motivo "acesso à referência indisponível", e a auditoria segue nas partes que já têm evidência.
+- **Retomada é normal**, não exceção: o inventário é a fonte da verdade sobre onde parou.
+
+Quando e como renovar o acesso é decisão do usuário — a skill não faz e não sugere contorno de limite de trial. Se a continuidade for importante, o caminho limpo é assinar um mês do plano que cobre os módulos ainda não auditados.
 
 ## Fatias de execução
 
@@ -216,10 +222,11 @@ Crie o `.gitignore` antes de gerar a primeira evidência, não depois.
 
 ## Retomada
 
-Auditoria em fatias passa de uma sessão por definição. Ao ser invocada de novo, antes de qualquer coisa: leia `audit/inventario.csv`, identifique a última fatia com linhas preenchidas, informe ao usuário onde parou (e quantos dias de trial restam, se ele souber) e retome da fatia seguinte. Nunca recomece do zero sem confirmar.
+Auditoria em fatias passa de uma sessão por definição. Ao ser invocada de novo, antes de qualquer coisa: leia `audit/inventario.csv`, identifique a última fatia com linhas preenchidas, confirme se o acesso à referência ainda está ativo, informe ao usuário onde parou e retome da fatia seguinte. Nunca recomece do zero sem confirmar.
 
 ## Arquivos de apoio
 
+- `HANDOFF.md` — estado da auditoria, instalação (Cursor e Claude Code) e o que perguntar antes de começar. Leia primeiro ao assumir a auditoria em outro agente ou outra máquina.
 - `references/briefing.md` — as sete perguntas do briefing, para reusar a skill com outro par referência/app.
 - `references/codental-baseline.md` — inventário de módulos da Codental (rota → funcionalidade), gating por plano e integrações conhecidas.
 - `references/fluxos-canonicos.md` — os 12 fluxos da auditoria com passos e pontos de comparação.

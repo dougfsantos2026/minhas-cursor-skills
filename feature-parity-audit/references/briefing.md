@@ -6,7 +6,7 @@ Pergunte com `AskUserQuestion`, uma por bloco, antes de abrir o navegador.
 
 | # | Pergunta | O que a resposta muda |
 |---|---|---|
-| 1 | Tem conta própria na referência? Trial ou assinatura, qual plano, e por quanto tempo? | Define o que é gap real e o que é gating de plano. **Trial curto inverte a ordem: capture a evidência da referência primeiro, compare depois** |
+| 1 | Tem conta própria na referência? Trial ou assinatura, qual plano, e por quanto tempo? | Define o que é gap real e o que é gating de plano. Acesso temporário reforça o hábito de capturar evidência antes de concluir, para a auditoria sobreviver a interrupção |
 | 2 | URL/porta do app + credenciais de teste e perfis existentes | Define alvo e cobertura de permissões. Perfil sem padrão definido transforma a matriz de permissões em entregável |
 | 3 | Quais módulos priorizam? | Define a ordem das fatias |
 | 4 | Pode criar registros nos dois lados ou só observar? | Criar registros revela validações, status e automações; só observar limita a auditoria à superfície |
