@@ -5,7 +5,9 @@ F2,pacientes,Preenchimento de endereco por CEP,P2,ok,parcial,artifacts/ref-f2-02
 F3,agenda,Deteccao de conflito de horario ao salvar consulta,P0,ok,ausente,artifacts/ref-f3-04-conflito.png,,Permite dois pacientes no mesmo horario e cadeira sem aviso
 F3,agenda,Remarcar consulta arrastando na grade,P1,ok,ausente,artifacts/ref-f3-05-drag.png,,
 F3,agenda,Sugestao automatica de horarios livres,P2,ok,ausente,artifacts/ref-f3-06-sugestao.png,,
-F4,automacao,Confirmacao automatica de consulta por WhatsApp,P1,ok,ausente,artifacts/ref-f4-01-confirmacao.png,,Configuravel por horas de antecedencia; resposta do paciente muda o status na agenda
+F4,automacao,Confirmacao automatica de consulta por WhatsApp,P1,ok,ausente,artifacts/ref-f4-01-confirmacao.png,,"verificado por configuracao, sem disparo: configuravel por horas de antecedencia e a resposta do paciente muda o status na agenda"
+F12,permissoes,Secretaria nao ve faturamento total nem comissao,P1,ok,ausente,artifacts/ref-f12-01-perfil-secretaria.png,,Meu app mostra tudo para qualquer perfil logado; ver audit/matriz-permissoes.md
+F3,agenda,Agenda utilizavel em viewport de 393px,P2,ok,parcial,artifacts/ref-mobile-f3-01.png,artifacts/meu-mobile-f3-01.png,Grade da agenda exige zoom e o botao de salvar fica atras do teclado no celular
 F9,financeiro,Emissao de boleto com multa e juros,P2,bloqueado,ausente,,,Indisponivel no plano contratado da referencia
 F12,extras,Chat interno da equipe,P3,ok,na,artifacts/ref-f12-02-chat.png,,Fora de escopo por decisao do produto
 F11,relatorios,Exportacao de relatorio em CSV,P2,ausente,ok,,artifacts/meu-f11-01-export.png,Vantagem do meu app: referencia so exporta parte dos relatorios

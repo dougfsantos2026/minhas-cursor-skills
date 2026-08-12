@@ -1,10 +1,12 @@
 # Fluxos canônicos da auditoria
 
-Doze fluxos, na ordem em que devem ser auditados (cada um depende dos anteriores). Execute o mesmo fluxo na referência (Fase 2) e no app do usuário (Fase 3), com os mesmos pontos de comparação.
+Doze fluxos, agrupados em fatias no `SKILL.md`. Execute o mesmo fluxo na referência (Fase 2) e no app do usuário (Fase 3), com os mesmos pontos de comparação.
 
 Cada **ponto de comparação** vira uma linha do inventário. Escreva-os como capacidade verificável ("agenda detecta conflito de horário ao salvar"), nunca como nome de módulo ("agenda").
 
-Convenção de dados sintéticos: paciente `Teste QA <timestamp>`, telefone próprio do usuário (fluxos disparam WhatsApp/SMS de verdade), e-mail descartável do usuário, CPF de teste válido pelo dígito verificador. Nunca dado de pessoa real.
+**Sem disparo de mensagem.** Nos fluxos F4, F5, F6 e F10, a auditoria vai até a tela de envio, registra modelo de mensagem, variáveis, gatilhos e destinatário — e para. Nada é enviado em nenhum dos dois lados.
+
+**Registros são criados** nos dois lados, com dados sintéticos (convenção no fim deste arquivo).
 
 ---
 
@@ -34,27 +36,33 @@ Convenção de dados sintéticos: paciente `Teste QA <timestamp>`, telefone pró
 
 ---
 
-## F4 — Confirmação, lembrete e automação
+## F4 — Confirmação, lembrete e automação (inspeção, sem disparo)
 
-**Passos:** disparar confirmação manual da consulta do F3 → conferir a mensagem recebida → inspecionar as automações configuráveis.
+**Passos:** abrir a consulta do F3 → chegar até a tela de confirmação e registrar o que ela oferece, **sem enviar** → abrir as configurações de automação e campanhas → percorrer modelos de mensagem e relatórios de envio já existentes.
 
-**Pontos de comparação:** confirmação manual por WhatsApp/SMS; confirmação automática agendada (quantas horas antes, quantas tentativas); resposta do paciente atualizando o status na agenda; modelos de mensagem editáveis com variáveis; campanhas automáticas (aniversário, retorno semestral, paciente inativo, orçamento não fechado); campanha personalizada com público segmentado; relatório de envios e taxa de resposta; cota/custo de envio; registro do histórico de mensagens no paciente.
+**Pontos de comparação:** canais oferecidos (WhatsApp, SMS, e-mail); confirmação manual disponível na consulta; confirmação automática agendada e seus parâmetros (horas de antecedência, número de tentativas, janela de horário); mecanismo de resposta do paciente atualizando o status na agenda; modelos de mensagem editáveis e variáveis disponíveis; campanhas automáticas prontas (aniversário, retorno semestral, paciente inativo, orçamento não fechado); campanha personalizada com público segmentado; relatório de envios e taxa de resposta; cota/custo de envio exibido; histórico de mensagens no cadastro do paciente.
+
+**Limite:** o disparo em si e a resposta do paciente não são testados. Registre em `observacao`: "verificado por configuração, sem disparo".
 
 ---
 
 ## F5 — Autoagendamento pelo paciente
 
-**Passos:** obter o link público de agendamento → abrir em sessão anônima (`browser_tabs` nova aba, sem sessão) → agendar → conferir a consulta na agenda interna.
+**Passos:** obter o link público de agendamento → abrir em sessão anônima (`browser_tabs` nova aba, sem sessão) → agendar usando os dados sintéticos → conferir a consulta na agenda interna.
 
-**Pontos de comparação:** existência do link/página pública; escolha de profissional, procedimento e horário; horários ofertados respeitando a agenda real e os bloqueios; identificação do paciente (novo vs existente); confirmação por e-mail/WhatsApp; a consulta cai na agenda com status próprio ("aguardando aprovação"); personalização visual da página.
+**Pontos de comparação:** existência do link/página pública; escolha de profissional, procedimento e horário; horários ofertados respeitando a agenda real e os bloqueios; identificação do paciente (novo vs existente); a consulta cai na agenda com status próprio ("aguardando aprovação"); personalização visual da página; aprovação/recusa pela clínica.
+
+**Limite:** o agendamento pode disparar confirmação automática ao paciente. Como o dado é sintético e o contato é inválido, nenhuma mensagem chega a pessoa real — mas se a tela pedir contato verificado, pare e registre `bloqueado`. Não use contato real.
 
 ---
 
-## F6 — Anamnese digital
+## F6 — Anamnese digital (sem envio ao paciente)
 
-**Passos:** enviar a anamnese ao paciente → abrir o link como paciente → responder → conferir o resultado no prontuário.
+**Passos:** abrir a anamnese do paciente → responder **em tela**, como a secretária faria no balcão → conferir o resultado no prontuário → inspecionar (sem enviar) a opção de envio por link.
 
-**Pontos de comparação:** envio por link/WhatsApp para o paciente responder sozinho; formulário editável pela clínica (perguntas próprias, tipos de resposta); condicionais entre perguntas; alertas automáticos (alergia, diabetes, anticoagulante) destacados no prontuário; versionamento e reenvio periódico; assinatura do paciente; anamnese respondida em tela pela secretária.
+**Pontos de comparação:** anamnese respondida em tela pela clínica; existência do envio por link para o paciente responder sozinho (só inspeção); formulário editável pela clínica (perguntas próprias, tipos de resposta); condicionais entre perguntas; alertas automáticos (alergia, diabetes, anticoagulante) destacados no prontuário; versionamento e reenvio periódico; assinatura do paciente; a anamnese respondida aparece no prontuário e no histórico.
+
+**Limite:** se o link público de anamnese for copiável sem disparar mensagem, abra-o em aba anônima e responda — isso valida o fluxo do paciente sem enviar nada.
 
 ---
 
@@ -84,9 +92,11 @@ Convenção de dados sintéticos: paciente `Teste QA <timestamp>`, telefone pró
 
 ## F10 — Documentos e assinatura digital
 
-**Passos:** emitir receita/atestado para o paciente → assinar digitalmente → enviar → conferir o registro.
+**Passos:** emitir receita/atestado para o paciente sintético → assinar digitalmente → **parar antes de enviar** → conferir o arquivamento no prontuário e o rastreio de assinaturas.
 
-**Pontos de comparação:** receituário; atestado; encaminhamento; TCLE e contrato de prestação de serviço; modelos personalizáveis com variáveis do paciente; prescrição digital integrada (ex.: Memed) com base de medicamentos e posologia; assinatura digital com validade jurídica; assinatura do paciente em tela/tablet; envio por WhatsApp/e-mail; documento arquivado no prontuário; relatório/rastreio de assinaturas.
+**Pontos de comparação:** receituário; atestado; encaminhamento; TCLE e contrato de prestação de serviço; modelos personalizáveis com variáveis do paciente; prescrição digital integrada (ex.: Memed) com base de medicamentos e posologia; assinatura digital com validade jurídica; assinatura do paciente em tela/tablet; opções de envio existentes (só registro, sem enviar); download/impressão como alternativa ao envio; documento arquivado no prontuário; relatório/rastreio de assinaturas.
+
+**Limite:** integração de prescrição digital pode consumir crédito. Registre o ponto de entrada e a estrutura da tela; não conclua a prescrição se houver custo por emissão.
 
 ---
 
@@ -100,12 +110,41 @@ Convenção de dados sintéticos: paciente `Teste QA <timestamp>`, telefone pró
 
 ## F12 — Operação, permissões e extras
 
-**Passos:** revisar configurações da clínica → criar usuário com perfil restrito → validar o que ele não pode ver → percorrer os módulos acessórios.
+**Passos:** revisar configurações da clínica → usar os perfis que o usuário já tem (criar só o que faltar) → logar com cada um em sessão separada, uma por perfil → registrar o que cada perfil vê e o que não vê → percorrer os módulos acessórios.
 
-**Pontos de comparação:** perfis de acesso (dono, dentista, secretária, gerente) com permissão por módulo; usuários ilimitados; multi-unidade com troca de clínica na mesma conta; estoque (itens, entrada/saída, alerta de mínimo, custo); laboratório de prótese (cadastro, ordem de serviço, prazo); convênios com tabela própria; chat interno da equipe; tarefas/lista de pendências; NPS/pesquisa de satisfação; tema claro/escuro; autoatendimento de assinatura (trocar cartão, ver faturas); app iOS/Android; site/página pública da clínica; backup e exportação dos dados; conformidade LGPD (consentimento, exclusão, log de acesso); acessibilidade e responsividade.
+**Entregável próprio deste fluxo:** `audit/matriz-permissoes.md` — módulos e ações nas linhas, perfis nas colunas, o que a referência libera em cada célula. Serve de proposta de padrão para o app do usuário, que ainda não definiu o dele. Marque também onde o app do usuário divergiria hoje.
+
+**Pontos de comparação:** perfis de acesso (dono, dentista, secretária, gerente) com permissão por módulo; granularidade da permissão (por módulo, por ação, por campo); o que a secretária **não** vê (faturamento total, comissão, prontuário clínico); dentista vê apenas os próprios pacientes/agenda; usuários ilimitados; multi-unidade com troca de clínica na mesma conta; estoque (itens, entrada/saída, alerta de mínimo, custo); laboratório de prótese (cadastro, ordem de serviço, prazo); convênios com tabela própria; chat interno da equipe; tarefas/lista de pendências; NPS/pesquisa de satisfação; tema claro/escuro; autoatendimento de assinatura (trocar cartão, ver faturas); app iOS/Android; site/página pública da clínica; backup e exportação dos dados; conformidade LGPD (consentimento, exclusão, log de acesso); acessibilidade e responsividade.
 
 ---
+
+---
+
+## Passe mobile (fatia final)
+
+Não é fluxo novo: é revisitar F2, F3, F7 e F8 em viewport de celular (`browser_resize { width: 393, height: 852 }`).
+
+**Pontos de comparação:** navegação por menu compactado; agenda utilizável em tela estreita (rolagem, seleção de horário, sem zoom); formulários de cadastro sem campo cortado ou teclado cobrindo o botão de salvar; odontograma operável no toque; tabelas de listagem com scroll horizontal ou layout em cartão; alvos de toque com pelo menos 44x44 px; ações principais alcançáveis com uma mão.
+
+Prioridade `P2`/`P3` salvo quando algo estiver **inutilizável** no celular — aí é `P1`, porque secretária e dentista usam o celular no dia a dia.
+
+---
+
+## Dados sintéticos
+
+Um conjunto por auditoria, reutilizado nos dois lados. Como **nada é enviado**, o contato pode ser deliberadamente inválido:
+
+```
+Nome:       Teste QA <ddmm>            Nascimento: 10/05/1990
+CPF:        gerado válido pelo dígito verificador, nunca de pessoa real
+Telefone:   (11) 90000-0001            E-mail: teste.qa+<ddmm>@example.com
+Endereço:   CEP de via pública comercial, para testar preenchimento automático
+```
+
+`example.com` é reservado para testes e não entrega e-mail a ninguém. Prefixe tudo com `Teste QA` para o usuário localizar e limpar depois.
 
 ## Registro por fluxo
 
 Ao fechar cada fluxo, grave no inventário: todas as linhas com `ref_status`, evidência (caminho do screenshot) e observação sobre estrutura (campos, status, filtros). Anote também o que a referência **não** tem e o app do usuário tem — vira seção de vantagem no relatório.
+
+Ao fechar cada **fatia**, gere o relatório parcial, liste os registros de teste criados nos dois lados e espere o aval do usuário antes de seguir.

@@ -39,7 +39,7 @@ Preset incluído: Codental (software odontológico). O mesmo processo serve para
 }
 ```
 
-`--caps=testing` habilita `browser_verify_*`; `--caps=storage` habilita `browser_storage_state` (reaproveitar login entre sessões). Modo headed (padrão) é preferível: fluxos com reCAPTCHA, OTP e confirmação por WhatsApp exigem intervenção humana.
+`--caps=testing` habilita `browser_verify_*`; `--caps=storage` habilita `browser_storage_state` (reaproveitar login entre sessões). Modo headed (padrão) é preferível: reCAPTCHA e código por e-mail/SMS exigem intervenção humana.
 
 2. **Acesso legítimo à referência**: conta própria do usuário (trial ou assinatura). No Codental o cadastro é aberto em `https://app.codental.com.br/registration/sign_up`.
 3. **App do usuário rodando** e acessível (ex.: `http://localhost:3000`), de preferência com dados de teste.
@@ -48,39 +48,68 @@ Se o Playwright MCP não estiver disponível no ambiente, pare e informe: as fas
 
 ## Regras invioláveis
 
+- **Nenhuma mensagem é disparada.** Nunca acionar envio de WhatsApp, SMS ou e-mail para paciente — nem em teste, nem "só para ver o que acontece". Automação, anamnese, confirmação de consulta, orçamento e documento são auditados **por inspeção**: tela de configuração, modelo de mensagem, variáveis disponíveis, gatilhos, histórico de envios já existentes. Chegou na tela com o botão de enviar? Registre os campos e **pare ali**. Se a única forma de verificar algo for disparando, o status é `bloqueado` com motivo "exige disparo real".
 - **Conta própria, sempre.** Nunca usar credenciais de terceiros, nunca tentar burlar login, paywall ou gating de plano. Funcionalidade indisponível no plano contratado é registrada como `bloqueado`, não investigada por outros meios.
 - **Zero dado real de paciente.** O tenant da referência precisa ser trial/demo com dados sintéticos. Se aparecer qualquer dado pessoal real, não capture screenshot, não copie para o relatório (LGPD).
 - **Só leitura no que for de terceiro.** Criar registros apenas no tenant de teste do usuário. Nunca excluir/alterar dados que não foram criados na própria auditoria.
 - **Ritmo humano.** Uma sessão de navegador por vez, sem paralelizar requisições contra a referência. Se aparecer bloqueio, rate limit ou captcha, pare e pergunte ao usuário.
 - **Comparar funcionalidade, não copiar produto.** Registre *o que* o produto faz e *quais campos/estados* existem. Nunca copie código, HTML, CSS, textos de marketing ou assets.
 
-## Fase 0 — Briefing (obrigatória)
+## Fase 0 — Briefing
 
-Antes de abrir o navegador, feche o escopo com o usuário. Use `AskUserQuestion` (uma pergunta por bloco) e não presuma respostas:
+Decisões já fechadas para a auditoria Codental. Não repergunte; apenas confirme o que ainda falta (marcado como **pendente**) e siga.
 
-| # | Pergunta | Por que importa |
+| Item | Decisão |
+|---|---|
+| Acesso à referência | Trial de 7 dias com acesso aparentemente total. **Janela perecível: a referência é o recurso que expira, o app do usuário não.** |
+| Perfis de acesso | O usuário tem todos os perfis, mas ainda **não definiu o padrão de permissão de cada um**. A matriz de permissões da referência é entregável desta auditoria, não pré-requisito. |
+| Ritmo | **Incremental, em fatias.** Poucas funcionalidades por vez, comparadas no app do usuário antes de seguir. Sem big bang. |
+| Profundidade | **Criar registros** ponta a ponta nos dois lados, com dados sintéticos prefixados `Teste QA`. |
+| Mensageria | **Proibido disparar mensagem** (WhatsApp, SMS, e-mail). Automação é auditada por inspeção de configuração. |
+| Mobile | Incluir, mas como **passe final** (Fatia 6), não a cada fluxo. |
+| Saída | `audit/` na raiz do projeto do app do usuário, com versionamento seletivo (ver "Saída e versionamento"). |
+| Pendente | URL/porta do app, credenciais de teste por perfil, e em que dia do trial a auditoria está. |
+
+Para auditar outro par referência/app, refaça o briefing das sete perguntas em `references/briefing.md`.
+
+### Consequência da janela de 7 dias
+
+O trial expira; o app do usuário continua disponível para sempre. Portanto, quando o tempo aparecer como risco (a partir do 5º dia, ou se o usuário sinalizar), **inverta a ordem**: capture a evidência da referência de todos os fluxos restantes primeiro (screenshots e snapshots de estrutura em `audit/artifacts/`) e faça a comparação no app do usuário depois, com o trial já expirado. Evidência arquivada vale auditoria; acesso perdido não volta.
+
+Avise o usuário quando fizer essa inversão.
+
+## Fatias de execução
+
+Ordem padrão. Cada fatia é: explorar na referência → repetir no app do usuário → atualizar inventário → relatório parcial → confirmar com o usuário antes da próxima.
+
+| Fatia | Fluxos | Por que nessa ordem |
 |---|---|---|
-| 1 | Tem conta própria na referência? Qual plano? | Features são gated por plano; sem login a auditoria fica limitada à superfície pública |
-| 2 | URL/porta do seu app + credenciais de teste e perfis (dono, dentista, secretária) | Define alvo e cobertura de permissões |
-| 3 | Quais módulos priorizar? (agenda, pacientes/prontuário, orçamento, financeiro, documentos, relatórios, automações, extras) | Auditoria completa é longa; priorizar dá resultado útil mais rápido |
-| 4 | Pode **criar registros** (paciente/consulta/orçamento) nos dois lados ou só observar? | Define profundidade: passiva vs fluxo executado ponta a ponta |
-| 5 | Precisa cobrir mobile/responsivo e o app nativo? | Muda viewport e escopo |
-| 6 | Onde gravar a saída? (padrão: `audit/` na raiz do projeto) | Evita poluir o repo errado |
-| 7 | Formato final: relatório markdown, CSV do backlog, issues no GitHub? | Define entrega |
+| 1 | F2 pacientes, F3 agenda | Núcleo operacional; sem isso nada mais importa |
+| 2 | F7 prontuário/odontograma, F8 orçamento | Coração clínico e comercial, depende de paciente cadastrado |
+| 3 | F9 financeiro | Depende de orçamento aprovado na Fatia 2 |
+| 4 | F4 automação (só configuração), F11 relatórios | Relatórios só fazem sentido com dados criados nas fatias anteriores |
+| 5 | F1 onboarding, F5 autoagendamento, F6 anamnese, F10 documentos, F12 permissões e extras | Cauda longa e matriz de permissões |
+| 6 | Passe mobile nos fluxos das Fatias 1 e 2 | Responsividade do que é usado todo dia |
 
-Confirme por escrito o entendimento (referência, escopo, profundidade, saída) antes de seguir.
+Relatório parcial ao fim de cada fatia:
+
+```bash
+python scripts/build_gap_report.py audit/inventario.csv --fluxo F2,F3 -o audit/relatorio-fatia1.md
+```
 
 ## Checklist de progresso
 
 Copie e mantenha atualizado com o TODO tool:
 
 ```
-- [ ] Fase 0: briefing fechado
 - [ ] Fase 1: recon sem login (referência + app do usuário)
-- [ ] Fase 2: exploração da referência (fluxos priorizados)
-- [ ] Fase 3: mesmos fluxos no app do usuário
-- [ ] Fase 4: inventário classificado (inventario.csv)
-- [ ] Fase 5: relatório + backlog priorizado
+- [ ] Fatia 1: F2 pacientes + F3 agenda (referência → meu app → relatório parcial)
+- [ ] Fatia 2: F7 prontuário + F8 orçamento
+- [ ] Fatia 3: F9 financeiro
+- [ ] Fatia 4: F4 automação (config) + F11 relatórios
+- [ ] Fatia 5: F1, F5, F6, F10, F12 + matriz de permissões
+- [ ] Fatia 6: passe mobile
+- [ ] Fechamento: relatório consolidado + backlog priorizado
 ```
 
 ## Fase 1 — Recon sem login
@@ -105,20 +134,21 @@ Saída da fase: lista de módulos candidatos dos dois lados. Rota existir não �
 
 Leia `references/playwright-mcp.md` (mapa de ações → tools, padrão snapshot-first, persistência de sessão) e `references/fluxos-canonicos.md` (os fluxos e os pontos de comparação de cada um).
 
-Loop por fluxo priorizado:
+Loop pelos fluxos da fatia corrente (não da auditoria inteira):
 
 1. **Login uma vez.** Autentique com as credenciais do usuário e salve a sessão (`browser_storage_state`) para não relogar a cada fluxo.
-2. **Percorra o fluxo real**, do começo ao fim, como um usuário: `browser_navigate` → `browser_snapshot`/`browser_find` → `browser_click`/`browser_fill_form` → verificar.
-3. **Registre a estrutura, não só o resultado**: campos do formulário (nome, tipo, obrigatoriedade, máscara, validação), status possíveis de um registro, filtros de listagem, ações em massa, opções de exportação, gatilhos de automação, permissões.
+2. **Percorra o fluxo real**, do começo ao fim, como um usuário: `browser_navigate` → `browser_snapshot`/`browser_find` → `browser_click`/`browser_fill_form` → verificar. Crie registros com dados sintéticos.
+3. **Registre a estrutura, não só o resultado**: campos do formulário (nome, tipo, obrigatoriedade, máscara, validação), status possíveis de um registro, filtros de listagem, ações em massa, opções de exportação, gatilhos de automação, permissões por perfil.
 4. **Capture evidência**: `browser_take_screenshot` por etapa relevante, nome `ref-<fluxo>-<etapa>.png`. Anote o caminho no inventário.
-5. **Anote o inesperado**: atalhos, integrações (WhatsApp, Serasa, Memed, boleto), campos com IA, automações agendadas. É aí que costumam estar os gaps que o usuário não imaginava.
-6. Se um fluxo estiver indisponível no plano, marque `bloqueado` e siga. Não insista.
+5. **Anote o inesperado**: atalhos, integrações (Serasa, Memed, boleto, WhatsApp), campos com IA, automações agendadas. É aí que costumam estar os gaps que o usuário não imaginava.
+6. **Tela de envio: registre e pare.** Modelo de mensagem, variáveis, gatilho e destinatário são evidência suficiente. Nenhum disparo.
+7. Se um fluxo estiver indisponível no plano, marque `bloqueado` e siga. Não insista.
 
 Alimente `audit/inventario.csv` (schema em `assets/inventario-template.csv`) enquanto explora, uma linha por funcionalidade granular — não uma linha por módulo. Granularidade correta: "agenda: sugestão automática de horário livre", não "agenda".
 
 ## Fase 3 — Repetir no app do usuário
 
-Mesmos fluxos, mesma ordem, mesmos pontos de comparação. Sem improvisar critérios novos: a régua é o inventário da Fase 2.
+Mesmos fluxos da fatia, mesma ordem, mesmos pontos de comparação. Sem improvisar critérios novos: a régua é o inventário da Fase 2.
 
 Para cada linha do inventário, atribua `meu_status`:
 
@@ -132,7 +162,11 @@ Para cada linha do inventário, atribua `meu_status`:
 
 Evidência é obrigatória para `ok` e `parcial`: screenshot ou trecho de snapshot que comprove. Sem evidência, o status é `bloqueado`.
 
+Funcionalidade de mensageria auditada só por configuração recebe `ok`/`parcial` normalmente, com `observacao` começando por "verificado por configuração, sem disparo". Só é `bloqueado` quando nem a configuração é inspecionável.
+
 Erros de console (`browser_console_messages`) e requisições falhando (`browser_network_requests`) no app do usuário entram numa seção separada do relatório: são bugs encontrados de passagem, não gaps de funcionalidade.
+
+Ao fim de cada fatia: gere o relatório parcial, mostre ao usuário os gaps encontrados e **pergunte se segue para a próxima fatia ou se ele quer implementar algo antes**. Nunca encadeie fatias sem esse aval.
 
 ## Fase 4 — Classificar e gerar o relatório
 
@@ -159,12 +193,34 @@ Feche o resumo com: paridade geral e por módulo, os 5 gaps de maior impacto, o 
 
 Template em `assets/relatorio-template.md`.
 
+### Entregável extra: matriz de permissões
+
+O usuário ainda não definiu o que cada perfil pode ver. Enquanto audita a referência, monte `audit/matriz-permissoes.md`: uma linha por módulo/ação, uma coluna por perfil (dono, dentista, secretária), marcando o que a referência libera para cada um. Isso serve como **proposta de padrão** para o app do usuário — apresente como sugestão, não como verdade, e aponte onde o app dele já divergiria.
+
+## Saída e versionamento
+
+Tudo em `audit/` na raiz do projeto do app do usuário. Versione o conhecimento durável e ignore o que é pesado, efêmero ou sensível:
+
+```gitignore
+# Auditoria de paridade
+audit/artifacts/
+audit/session-*.json
+audit/snapshots/
+```
+
+Versionado (vale revisar em PR e consultar meses depois): `inventario.csv`, `relatorio-paridade.md`, `relatorio-fatia*.md`, `matriz-permissoes.md`, `recon-*.md`.
+
+Ignorado: screenshots (pesados e podem conter dado de tela), snapshots brutos e arquivos de sessão (contêm cookie de autenticação — **nunca** comitar).
+
+Crie o `.gitignore` antes de gerar a primeira evidência, não depois.
+
 ## Retomada
 
-Auditoria costuma passar de uma sessão. Ao ser invocada de novo, antes de qualquer coisa: leia `audit/inventario.csv`, identifique o último fluxo com linhas preenchidas, informe ao usuário onde parou e retome do fluxo seguinte. Nunca recomece do zero sem confirmar.
+Auditoria em fatias passa de uma sessão por definição. Ao ser invocada de novo, antes de qualquer coisa: leia `audit/inventario.csv`, identifique a última fatia com linhas preenchidas, informe ao usuário onde parou (e quantos dias de trial restam, se ele souber) e retome da fatia seguinte. Nunca recomece do zero sem confirmar.
 
 ## Arquivos de apoio
 
+- `references/briefing.md` — as sete perguntas do briefing, para reusar a skill com outro par referência/app.
 - `references/codental-baseline.md` — inventário de módulos da Codental (rota → funcionalidade), gating por plano e integrações conhecidas.
 - `references/fluxos-canonicos.md` — os 12 fluxos da auditoria com passos e pontos de comparação.
 - `references/playwright-mcp.md` — mapa ação → tool, snapshot-first, sessão persistida, dados sintéticos, obstáculos comuns.

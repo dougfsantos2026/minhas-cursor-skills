@@ -7,6 +7,7 @@ referencia. Faz as contas para o agente nao errar aritmetica.
 
 Uso:
     python build_gap_report.py audit/inventario.csv -o audit/relatorio-paridade.md
+    python build_gap_report.py audit/inventario.csv --fluxo F2,F3 -o audit/relatorio-fatia1.md
     python build_gap_report.py audit/inventario.csv --backlog-csv audit/backlog.csv
 
 Schema esperado (ver assets/inventario-template.csv):
@@ -50,18 +51,23 @@ PRIORITY_LABEL = {
 
 
 def load(path: str) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
     with open(path, newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
         if missing:
             sys.exit(f"erro: colunas ausentes no CSV: {', '.join(missing)}")
-        rows = [{k: (row.get(k) or "").strip() for k in COLUMNS} for row in reader]
+        for index, row in enumerate(reader, start=2):  # linha 1 = cabecalho
+            parsed = {k: (row.get(k) or "").strip() for k in COLUMNS}
+            parsed["_linha"] = str(index)
+            rows.append(parsed)
     return [r for r in rows if r["funcionalidade"]]
 
 
 def validate(rows: list[dict[str, str]]) -> list[str]:
     problems: list[str] = []
-    for index, row in enumerate(rows, start=2):  # linha 1 = cabecalho
+    for row in rows:
+        index = row["_linha"]
         for column in ("ref_status", "meu_status"):
             if row[column] not in STATUS:
                 problems.append(f"linha {index}: {column}='{row[column]}' invalido (use {'|'.join(sorted(STATUS))})")
@@ -100,7 +106,7 @@ def table(header: list[str], body: list[list[str]]) -> list[str]:
     return lines
 
 
-def build(rows: list[dict[str, str]], source: str, reference: str) -> str:
+def build(rows: list[dict[str, str]], source: str, reference: str, fluxos: list[str] | None = None) -> str:
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     score, percent, comparable_total = parity(rows)
     by_mine = counts(rows, "meu_status")
@@ -111,8 +117,12 @@ def build(rows: list[dict[str, str]], source: str, reference: str) -> str:
     unverified = [r for r in rows if "bloqueado" in (r["ref_status"], r["meu_status"])]
     out_of_scope = [r for r in rows if r["meu_status"] == "na" or r["ref_status"] == "na"]
 
+    title = f"# Relatório de paridade de funcionalidades — {reference}"
+    if fluxos:
+        title += f" (parcial: {', '.join(fluxos)})"
+
     lines = [
-        f"# Relatório de paridade de funcionalidades — {reference}",
+        title,
         "",
         f"- Gerado em: {now}",
         f"- Fonte: `{source}` ({len(rows)} funcionalidades inventariadas)",
@@ -211,7 +221,7 @@ def write_backlog_csv(rows: list[dict[str, str]], path: str) -> int:
     gaps = [r for r in rows if is_comparable(r) and r["meu_status"] in ("ausente", "parcial")]
     gaps.sort(key=lambda r: (PRIORITIES.index(r["prioridade"]), r["modulo"], r["funcionalidade"]))
     with open(path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(gaps)
     return len(gaps)
@@ -221,6 +231,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Gera o relatorio de paridade a partir do inventario CSV.")
     parser.add_argument("inventario", help="caminho do inventario CSV")
     parser.add_argument("-o", "--out", help="arquivo markdown de saida (padrao: stdout)")
+    parser.add_argument(
+        "--fluxo",
+        help="relatorio parcial apenas destes fluxos, separados por virgula (ex.: F2,F3)",
+    )
     parser.add_argument("--backlog-csv", help="tambem exporta o backlog (gaps) em CSV")
     parser.add_argument("--reference", default="referência", help="nome do produto de referencia, para o titulo")
     parser.add_argument("--strict", action="store_true", help="falha se houver problema de validacao")
@@ -229,6 +243,13 @@ def main() -> int:
     rows = load(args.inventario)
     if not rows:
         sys.exit("erro: inventario vazio")
+
+    fluxos = None
+    if args.fluxo:
+        fluxos = [f.strip().upper() for f in args.fluxo.split(",") if f.strip()]
+        rows = [r for r in rows if r["fluxo"].strip().upper() in fluxos]
+        if not rows:
+            sys.exit(f"erro: nenhuma linha do inventario com fluxo em {', '.join(fluxos)}")
 
     problems = validate(rows)
     if problems:
@@ -240,7 +261,7 @@ def main() -> int:
         if args.strict:
             return 1
 
-    report = build(rows, args.inventario, args.reference)
+    report = build(rows, args.inventario, args.reference, fluxos)
 
     if args.out:
         import os

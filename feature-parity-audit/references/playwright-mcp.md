@@ -65,7 +65,9 @@ Nunca use `browser_run_code_unsafe`, `browser_route` ou manipulação de cookies
 
 Nas sessões seguintes: `browser_set_storage_state { filename: "audit/session-referencia.json" }` e depois `browser_navigate`. Se cair no login, a sessão expirou — refaça o passo 2.
 
-Um arquivo de sessão por lado (`session-referencia.json`, `session-meu-app.json`) e por perfil de acesso quando auditar permissões (`session-meu-app-secretaria.json`).
+Um arquivo de sessão por lado (`session-referencia.json`, `session-meu-app.json`) e por perfil de acesso (`session-referencia-secretaria.json`, `session-meu-app-dentista.json`). Na auditoria de permissões (F12), alternar entre perfis é só `browser_set_storage_state` + `browser_navigate` — bem mais barato que relogar, e permite comparar a mesma tela vista por perfis diferentes.
+
+Arquivos de sessão contêm cookie de autenticação: ficam em `audit/` **ignorado pelo git**, nunca commitados.
 
 Credenciais ficam só na conversa e nos arquivos de sessão. **Nunca** escreva usuário, senha ou token no inventário, no relatório, em screenshot ou em commit. Adicione `audit/` ao `.gitignore` do projeto do usuário se ele não quiser versionar evidências.
 
@@ -73,26 +75,20 @@ Credenciais ficam só na conversa e nos arquivos de sessão. **Nunca** escreva u
 
 | Obstáculo | Como lidar |
 |---|---|
+| Botão de enviar mensagem (WhatsApp, SMS, e-mail) | **Não clicar.** Registrar modelo, variáveis, gatilho e destinatário a partir da tela, e sair |
 | reCAPTCHA no cadastro | Modo headed, pedir ao usuário para resolver, só então continuar. Nunca tentar contornar |
 | Código por e-mail/SMS/OTP | Pedir o código ao usuário; não acessar caixa de e-mail de terceiros |
-| Confirmação por WhatsApp | Usar o telefone do próprio usuário; combinar antes que mensagens reais serão enviadas |
 | Pagamento real (boleto, cartão) | Ir até a tela final e **parar**. Registrar os campos e opções, não concluir a cobrança |
 | Integração paga (Serasa, Memed) | Registrar existência e ponto de entrada. Não consumir crédito sem autorização explícita |
 | Ação destrutiva (excluir paciente/registro) | Só em registro criado pela própria auditoria, e apenas quando "excluir" for o ponto de comparação |
 
+Antes de clicar em qualquer botão cujo rótulo contenha "enviar", "disparar", "confirmar envio", "notificar" ou "WhatsApp", pare e confirme que a ação não sai do sistema. Na dúvida, não clique: registre o que a tela oferece.
+
 ## Dados sintéticos
 
-Um conjunto por auditoria, reutilizado nos dois lados para a comparação ser justa:
+Convenção completa em `references/fluxos-canonicos.md`. Resumo: `Teste QA <ddmm>`, CPF válido pelo dígito verificador mas de ninguém, telefone `(11) 90000-0001`, e-mail em `@example.com` (domínio reservado, não entrega a ninguém). Nunca contato real — nenhuma mensagem é disparada nesta auditoria, e o contato inválido é a segunda camada de proteção.
 
-```
-Paciente:   Teste QA 0812        Nascimento: 10/05/1990
-CPF:        gerado válido (dígito verificador correto), nunca de pessoa real
-Telefone:   telefone do próprio usuário
-E-mail:     e-mail do próprio usuário (com sufixo +qa quando o provedor suportar)
-Endereço:   CEP real de via pública comercial, para testar preenchimento automático
-```
-
-Prefixe tudo com `Teste QA` para o usuário localizar e limpar depois. No fim da auditoria, ofereça a lista dos registros criados em cada lado.
+No fim de cada fatia, liste os registros criados em cada lado para o usuário poder limpar.
 
 ## Evidência
 
