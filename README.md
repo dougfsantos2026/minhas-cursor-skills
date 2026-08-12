@@ -4,8 +4,9 @@ Coleção de skills que uso no Cursor. Cada pasta contém uma skill com seu `SKI
 
 ## Conteúdo
 
-### Skill pessoal
+### Skills pessoais
 - `karpathy-guidelines`
+- `feature-parity-audit` — auditoria de paridade de funcionalidades entre um SaaS de referência e o seu app, via Playwright MCP (preset: Codental). Compatível com Cursor e Claude Code; ver `feature-parity-audit/HANDOFF.md` para instalação e estado da auditoria
 
 ### Skills nativas do Cursor (19)
 - `automate`
