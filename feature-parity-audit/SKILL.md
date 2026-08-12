@@ -48,6 +48,18 @@ No Claude Code, o equivalente é `claude mcp add playwright -- npx -y @playwrigh
 
 Se o Playwright MCP não estiver disponível no ambiente, pare e informe: as fases 2 e 3 não podem ser simuladas com `curl`. A fase 1 (recon) funciona sem ele.
 
+### Como chamar os scripts
+
+A sessão roda no diretório do app do usuário, mas os scripts moram no diretório da skill. Resolva o caminho uma vez e reutilize:
+
+```bash
+SKILL_DIR=~/.claude/skills/feature-parity-audit     # skill pessoal (Claude Code)
+# SKILL_DIR=.claude/skills/feature-parity-audit     # skill do projeto
+# SKILL_DIR=~/.cursor/skills/feature-parity-audit   # Cursor
+```
+
+Todos os exemplos abaixo usam `python3 "$SKILL_DIR/scripts/..."`. Caminhos de **saída** são relativos ao projeto do app (`audit/...`) — é lá que a auditoria mora.
+
 ## Regras invioláveis
 
 - **Nenhuma mensagem é disparada.** Nunca acionar envio de WhatsApp, SMS ou e-mail para paciente — nem em teste, nem "só para ver o que acontece". Automação, anamnese, confirmação de consulta, orçamento e documento são auditados **por inspeção**: tela de configuração, modelo de mensagem, variáveis disponíveis, gatilhos, histórico de envios já existentes. Chegou na tela com o botão de enviar? Registre os campos e **pare ali**. Se a única forma de verificar algo for disparando, o status é `bloqueado` com motivo "exige disparo real".
@@ -100,7 +112,7 @@ Ordem padrão. Cada fatia é: explorar na referência → repetir no app do usu�
 Relatório parcial ao fim de cada fatia:
 
 ```bash
-python scripts/build_gap_report.py audit/inventario.csv --fluxo F2,F3 -o audit/relatorio-fatia1.md
+python3 "$SKILL_DIR/scripts/build_gap_report.py" audit/inventario.csv --fluxo F2,F3 -o audit/relatorio-fatia1.md
 ```
 
 ## Checklist de progresso
@@ -123,8 +135,8 @@ Copie e mantenha atualizado com o TODO tool:
 Levanta o mapa de módulos antes de gastar interação de navegador. Rode nos **dois** lados:
 
 ```bash
-python scripts/mine_routes.py https://app.codental.com.br/login --out audit/recon-referencia.md
-python scripts/mine_routes.py http://localhost:3000 --out audit/recon-meu-app.md
+python3 "$SKILL_DIR/scripts/mine_routes.py" https://app.codental.com.br/login --out audit/recon-referencia.md
+python3 "$SKILL_DIR/scripts/mine_routes.py" http://localhost:3000 --out audit/recon-meu-app.md
 ```
 
 O script baixa o HTML com user-agent de navegador, coleta os bundles JS/CSS e extrai strings de rota, agrupando por módulo. Rode `--help` antes de customizar.
@@ -186,7 +198,7 @@ Preencha `prioridade` de cada linha:
 Gere o relatório:
 
 ```bash
-python scripts/build_gap_report.py audit/inventario.csv -o audit/relatorio-paridade.md
+python3 "$SKILL_DIR/scripts/build_gap_report.py" audit/inventario.csv -o audit/relatorio-paridade.md
 ```
 
 O script calcula a paridade por módulo e monta o backlog ordenado por prioridade (`ok`=1, `parcial`=0,5, `ausente`=0; `na`/`bloqueado` ficam fora do denominador e são listados à parte). Não faça essas contas na mão.

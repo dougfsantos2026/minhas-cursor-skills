@@ -2,7 +2,7 @@
 
 Inventário de módulos da referência levantado por recon público (sem login), para orientar a exploração da Fase 2.
 
-**Como foi obtido:** `python scripts/mine_routes.py https://app.codental.com.br/login`. O app é Rails server-rendered (asset pipeline, ActiveStorage, ActionCable); o bundle principal expõe as rotas usadas por JS. Reproduza o recon antes de auditar — o produto muda.
+**Como foi obtido:** `python3 "$SKILL_DIR/scripts/mine_routes.py" https://app.codental.com.br/login`. O app é Rails server-rendered (asset pipeline, ActiveStorage, ActionCable); o bundle principal expõe as rotas usadas por JS. Reproduza o recon antes de auditar — o produto muda.
 
 **Como usar:** rota existente é *pista*, não evidência. Cada item abaixo vira uma ou mais linhas do inventário, confirmadas na Fase 2 dentro do produto.
 
